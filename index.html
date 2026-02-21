@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Victoria Biz Pro</title>
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    
+    <style>
+        :root {
+            --gold: #D4AF37;
+            --dark: #0f1215;
+            --card: #1c1f26;
+            --text: #e0e0e0;
+            --danger: #ff5f5f;
+            --success: #00d084;
+        }
+
+        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+
+        body { 
+            background-color: var(--dark); 
+            margin: 0; 
+            color: var(--text);
+            padding-bottom: 90px;
+        }
+
+        /* --- UI COMPONENTS --- */
+        .header {
+            background: linear-gradient(180deg, #1c1f26 0%, #0f1215 100%);
+            padding: 40px 20px 25px;
+            text-align: center;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.3);
+        }
+
+        .header h1 { margin: 0; font-size: 28px; letter-spacing: 4px; color: var(--gold); text-transform: uppercase; }
+        .header p { margin: 5px 0 0; font-size: 10px; color: #888; letter-spacing: 2px; }
+
+        .container { max-width: 600px; margin: auto; padding: 15px; }
+
+        .biz-card {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,0.05);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: -30px; }
+        .stat-item { background: var(--card); padding: 15px; border-radius: 12px; border: 1px solid #333; text-align: center; }
+        .stat-item small { display: block; font-size: 10px; color: #aaa; margin-bottom: 5px; }
+        .stat-item b { font-size: 18px; color: var(--gold); }
+
+        /* --- FORM STYLES --- */
+        .input-group { margin-bottom: 15px; }
+        label { font-size: 11px; color: var(--gold); font-weight: 600; margin-bottom: 6px; display: block; }
+        input {
+            width: 100%; padding: 14px; background: #0a0c10; border: 1px solid #333;
+            border-radius: 10px; color: #fff; font-size: 16px; transition: 0.3s;
+        }
+        input:focus { border-color: var(--gold); outline: none; }
+
+        .btn {
+            width: 100%; padding: 15px; border-radius: 12px; border: none; font-weight: 700;
+            font-size: 15px; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn-main { background: var(--gold); color: #000; }
+        .btn-outline { background: transparent; border: 1px solid #444; color: #aaa; margin-top: 10px; }
+
+        /* --- LIST & TABLE --- */
+        .list-item {
+            background: #252932; border-radius: 12px; padding: 15px; margin-bottom: 10px;
+            display: flex; justify-content: space-between; align-items: center; border-left: 4px solid var(--gold);
+        }
+        .list-info h4 { margin: 0; font-size: 16px; }
+        .list-info p { margin: 3px 0 0; font-size: 12px; color: #aaa; }
+        .list-amount { text-align: right; }
+        .list-amount .due { color: var(--danger); font-weight: bold; display: block; }
+
+        /* --- BOTTOM NAV --- */
+        .bottom-nav {
+            position: fixed; bottom: 0; width: 100%; background: #1c1f26;
+            display: flex; justify-content: space-around; padding: 15px;
+            border-top: 1px solid #333; z-index: 1000;
+        }
+        .nav-item { color: #888; font-size: 11px; text-align: center; cursor: pointer; }
+        .nav-item.active { color: var(--gold); }
+
+        .search-bar { margin-bottom: 15px; position: sticky; top: 10px; z-index: 100; }
+
+        /* Mobile specific scroll */
+        .scroll-area { max-height: 60vh; overflow-y: auto; padding-right: 5px; }
+        .scroll-area::-webkit-scrollbar { width: 3px; }
+        .scroll-area::-webkit-scrollbar-thumb { background: var(--gold); }
+
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>VICTORIA BIZ</h1>
+    <p>MANAGEMENT SYSTEM</p>
+</div>
+
+<div class="container">
+    <div class="stats-grid">
+        <div class="stat-item"><small>TOTAL WORK</small><b id="gWork">₹0</b></div>
+        <div class="stat-item"><small>TOTAL DUE</small><b id="gDue" style="color:var(--danger)">₹0</b></div>
+    </div>
+
+    <div id="view-master">
+        <div class="search-bar">
+            <input type="text" id="searchInp" placeholder="Cariagar Search..." oninput="renderMaster()">
+        </div>
+        
+        <div id="masterList" class="scroll-area"></div>
+        
+        <button class="btn btn-outline" onclick="openModal('addAccModal')">+ Add New Account</button>
+    </div>
+
+    <div id="view-detail" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+            <h2 id="detailTitle" style="color:var(--gold); margin:0;">Account</h2>
+            <button class="btn" style="width:auto; padding:8px 15px; background:#333; color:#fff;" onclick="switchTab('master')">Back</button>
+        </div>
+
+        <div class="biz-card">
+            <label>Item / Work Name</label>
+            <input type="text" id="itemName" placeholder="e.g. Ring Casting">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;">
+                <div><label>Weight/Qty</label><input type="number" id="qty" placeholder="0.00" oninput="calcTotal()"></div>
+                <div><label>Rate</label><input type="number" id="rate" placeholder="0" oninput="calcTotal()"></div>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;">
+                <div><label>Total</label><input type="number" id="total" readonly style="background:#000;"></div>
+                <div><label>Paid (जमा)</label><input type="number" id="paid" placeholder="0"></div>
+            </div>
+            <button class="btn btn-main" style="margin-top:20px;" onclick="saveEntry()">SAVE ENTRY</button>
+        </div>
+
+        <div id="entryList" class="scroll-area"></div>
+        
+        <div style="display:flex; gap:10px; margin-top:20px;">
+            <button class="btn btn-outline" onclick="shareWhatsApp()">WhatsApp Summary</button>
+            <button class="btn btn-outline" onclick="window.print()">Print PDF</button>
+        </div>
+    </div>
+</div>
+
+<div id="addAccModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:2000; padding:40px 20px;">
+    <h3>Create New Account</h3>
+    <input type="text" id="newAccName" placeholder="Enter Cariagar Name">
+    <button class="btn btn-main" style="margin-top:20px;" onclick="createAccount()">Confirm</button>
+    <button class="btn btn-outline" onclick="closeModal('addAccModal')">Cancel</button>
+</div>
+
+<div class="bottom-nav">
+    <div class="nav-item active" onclick="switchTab('master')">📊 Dashboard</div>
+    <div class="nav-item" onclick="exportBackup()">💾 Backup</div>
+    <div class="nav-item" onclick="location.reload()">🔄 Refresh</div>
+</div>
+
+<script>
+    // DATA CORE
+    let db = JSON.parse(localStorage.getItem('vic_biz_v1')) || {};
+    let activeUser = '';
+
+    function calcTotal() {
+        const q = parseFloat(document.getElementById('qty').value) || 0;
+        const r = parseFloat(document.getElementById('rate').value) || 0;
+        document.getElementById('total').value = (q * r).toFixed(2);
+    }
+
+    function createAccount() {
+        let name = document.getElementById('newAccName').value.trim();
+        if(name && !db[name]) {
+            db[name] = [];
+            document.getElementById('newAccName').value = '';
+            closeModal('addAccModal');
+            save();
+            openWorker(name);
+        }
+    }
+
+    function saveEntry() {
+        const entry = {
+            id: Date.now(),
+            date: new Date().toLocaleDateString('hi-IN'),
+            item: document.getElementById('itemName').value || 'Work',
+            qty: parseFloat(document.getElementById('qty').value) || 0,
+            rate: parseFloat(document.getElementById('rate').value) || 0,
+            paid: parseFloat(document.getElementById('paid').value) || 0
+        };
+        db[activeUser].unshift(entry);
+        // Clear inputs
+        ['itemName','qty','rate','total','paid'].forEach(id => document.getElementById(id).value = '');
+        save();
+    }
+
+    function save() {
+        localStorage.setItem('vic_biz_v1', JSON.stringify(db));
+        renderMaster();
+        if(activeUser) renderDetail();
+    }
+
+    function renderMaster() {
+        const list = document.getElementById('masterList');
+        const search = document.getElementById('searchInp').value.toLowerCase();
+        list.innerHTML = '';
+        let gt = 0, gd = 0;
+
+        for (let name in db) {
+            if(!name.toLowerCase().includes(search)) continue;
+            let wt = 0, wp = 0;
+            db[name].forEach(e => { wt += (e.qty*e.rate); wp += e.paid; });
+            gt += wt; gd += (wt-wp);
+
+            list.innerHTML += `
+                <div class="list-item" onclick="openWorker('${name}')">
+                    <div class="list-info">
+                        <h4>${name}</h4>
+                        <p>${db[name].length} Entries</p>
+                    </div>
+                    <div class="list-amount">
+                        <small>Due</small>
+                        <span class="due">₹${(wt-wp).toLocaleString()}</span>
+                    </div>
+                </div>
+            `;
+        }
+        document.getElementById('gWork').innerText = '₹' + gt.toLocaleString();
+        document.getElementById('gDue').innerText = '₹' + gd.toLocaleString();
+    }
+
+    function openWorker(name) {
+        activeUser = name;
+        document.getElementById('view-master').style.display = 'none';
+        document.getElementById('view-detail').style.display = 'block';
+        document.getElementById('detailTitle').innerText = name;
+        renderDetail();
+    }
+
+    function renderDetail() {
+        const list = document.getElementById('entryList');
+        list.innerHTML = '';
+        db[activeUser].forEach(e => {
+            let sub = e.qty * e.rate;
+            list.innerHTML += `
+                <div class="list-item" style="border-left-color: ${sub > 0 ? 'var(--gold)' : 'var(--success)'}">
+                    <div class="list-info">
+                        <p style="font-size:10px;">${e.date}</p>
+                        <h4>${e.item}</h4>
+                        <small>${e.qty} x ${e.rate}</small>
+                    </div>
+                    <div class="list-amount">
+                        <span style="display:block">₹${sub.toFixed(0)}</span>
+                        <small class="paid" style="color:var(--success)">Paid: ₹${e.paid}</small>
+                        <button onclick="deleteRow(${e.id})" style="background:none; border:none; color:red; margin-left:10px;">X</button>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function deleteRow(id) {
+        if(confirm("Delete this entry?")) {
+            db[activeUser] = db[activeUser].filter(x => x.id !== id);
+            save();
+        }
+    }
+
+    function switchTab(tab) {
+        activeUser = '';
+        document.getElementById('view-master').style.display = 'block';
+        document.getElementById('view-detail').style.display = 'none';
+        renderMaster();
+    }
+
+    function shareWhatsApp() {
+        let wt = 0, wp = 0;
+        db[activeUser].forEach(e => { wt += (e.qty*e.rate); wp += e.paid; });
+        let msg = `*Victoria Ledger*%0ACariagar: ${activeUser}%0ATotal Work: ₹${wt}%0AAmount Paid: ₹${wp}%0A*Balance Due: ₹${wt-wp}*%0APlease check and confirm.`;
+        window.open(`https://wa.me/?text=${msg}`);
+    }
+
+    function exportBackup() {
+        const data = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(db));
+        const dlAnchorElem = document.createElement('a');
+        dlAnchorElem.setAttribute("href", data);
+        dlAnchorElem.setAttribute("download", `Backup_${new Date().toLocaleDateString()}.json`);
+        dlAnchorElem.click();
+    }
+
+    // Modal Helpers
+    function openModal(id) { document.getElementById(id).style.display = 'block'; }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+    // Init
+    renderMaster();
+</script>
+
+</body>
+</html>
